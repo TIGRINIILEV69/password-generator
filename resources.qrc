@@ -1,0 +1,14 @@
+<RCC>
+  <qresource prefix="/">
+    <file>assets/icon.svg</file>
+    <file>ui/Main.qml</file>
+    <file>ui/Controls.qml</file>
+    <file>ui/Preferences.qml</file>
+    <file>ui/Glyph.qml</file>
+    <file>ui/ActionButton.qml</file>
+    <file>ui/Segments.qml</file>
+    <file>ui/Choice.qml</file>
+    <file>ui/Stepper.qml</file>
+    <file>ui/Output.qml</file>
+  </qresource>
+</RCC>

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Vanguard
+GenericName=Password Generator
+Comment=Generate random passwords offline
+Exec=vanguard
+Icon=vanguard
+Terminal=false
+Categories=Qt;Utility;
+Keywords=Password;Generator;

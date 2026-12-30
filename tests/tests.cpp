@@ -1,0 +1,223 @@
+#include "desktop.h"
+#include "generator.h"
+
+#include <QClipboard>
+#include <QMimeData>
+#include <QQmlApplicationEngine>
+#include <QQuickItem>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QSettings>
+#include <QTemporaryDir>
+#include <QtTest>
+#include <cmath>
+
+class Tests : public QObject {
+    Q_OBJECT
+    QTemporaryDir config;
+    Desktop desktop;
+
+private slots:
+    void initTestCase() {
+        QVERIFY2(QGuiApplication::platformName() == "offscreen", "Run tests with QT_QPA_PLATFORM=offscreen");
+        QVERIFY(config.isValid());
+        QCoreApplication::setOrganizationName("VanguardTest");
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, config.path());
+        QQuickStyle::setStyle("Basic");
+        qmlRegisterSingletonInstance("Vanguard", 1, 0, "Desktop", &desktop);
+    }
+
+    void passwords() {
+        auto result = generate(20, 15, 50);
+        QCOMPARE(result.values.size(), 50);
+        for (const auto &v : result.values) {
+            QCOMPARE(v.size(), 20);
+            for (const QString &type : QStringList{"[A-Z]", "[a-z]", "[0-9]", "[^a-zA-Z0-9]"})
+                QVERIFY(v.contains(QRegularExpression(type)));
+        }
+        for (int mask = 1; mask < 16; ++mask) {
+            auto batch = generate(4, mask, 50);
+            QCOMPARE(batch.values.size(), 50);
+            for (const auto &v : batch.values) {
+                for (int k = 0; k < 4; ++k)
+                    QCOMPARE(v.contains(QRegularExpression(QStringList{"[A-Z]", "[a-z]", "[0-9]", "[^a-zA-Z0-9]"}[k])), bool(mask & (1 << k)));
+            }
+        }
+        auto exact = generate(4, 5);
+        QCOMPARE(exact.combinations, std::pow(36,4) - std::pow(26,4) - 10000);
+        QCOMPARE(exact.bits, std::log2(exact.combinations));
+    }
+
+    void limits() {
+        auto max = generate(128, 15, 50);
+        QCOMPARE(max.values.size(), 50);
+        QVERIFY(std::isfinite(max.bits));
+        for (const auto &v : max.values)
+            QCOMPARE(v.size(), 128);
+        QVERIFY(generate(20, 0).values.isEmpty());
+        QVERIFY(generate(129, 15).values.isEmpty());
+        QVERIFY(generate(3, 15).values.isEmpty());
+        QVERIFY(generate(20, 15, 0).values.isEmpty());
+        QVERIFY(generate(20, 15, 51).values.isEmpty());
+    }
+
+    void clipboard() {
+        auto *clipboard = QGuiApplication::clipboard();
+        QVERIFY(desktop.copy("first", 1));
+        QCOMPARE(clipboard->text(), "first");
+        QCOMPARE(clipboard->mimeData()->data("application/x-kde-passwordManagerHint"), "secret");
+        QTRY_VERIFY_WITH_TIMEOUT(clipboard->text().isEmpty(), 2000);
+        QVERIFY(desktop.copy("second", 1));
+        clipboard->setText("second");
+        desktop.clearCopy();
+        QCOMPARE(clipboard->text(), "second");
+        QVERIFY(desktop.copy("test", 0));
+        clipboard->setText("other content");
+        desktop.clearCopy();
+        QCOMPARE(clipboard->text(), "other content");
+    }
+
+    void interface() {
+        QQmlApplicationEngine engine;
+        engine.load(QUrl("qrc:/ui/Main.qml"));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QVERIFY(window);
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto passwords = [&] {
+            return window->property("passwords").value<QJSValue>().toVariant().toStringList();
+        };
+        auto secret = [&] { return passwords().value(0); };
+        auto item = [&](const char *name) {
+            std::function<QQuickItem *(QQuickItem *)> find = [&](QQuickItem *parent) -> QQuickItem * {
+                if (parent->objectName() == name && parent->isVisible())
+                    return parent;
+                for (auto *child : parent->childItems())
+                    if (auto *result = find(child))
+                        return result;
+                return nullptr;
+            };
+            return find(window->contentItem());
+        };
+        auto click = [&](const char *name) {
+            auto *target = item(name);
+            QVERIFY2(target, name);
+            auto center = target->mapToScene(target->boundingRect().center()).toPoint();
+            QVERIFY2(QRect(QPoint(), window->size()).contains(center), name);
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, center);
+            QTest::qWait(23);
+        };
+        auto capture = [&](const char *name) {
+            if (qEnvironmentVariableIsSet("VANGUARD_SNAPSHOTS")) {
+                QTest::qWait(180);
+                QVERIFY(window->grabWindow().save(QString::fromLatin1(name) + ".png"));
+            }
+        };
+        QCOMPARE(secret().size(), 20);
+        auto *strength = item("strengthLabel");
+        auto *combinations = item("combinations");
+        QVERIFY(strength && combinations);
+        QCOMPARE(strength->property("text").toString(), "Exceptional");
+        QVERIFY(combinations->property("text").toString().contains("2.59 × 10³⁹"));
+        capture("main");
+        auto first = secret();
+        click("copy");
+        QVERIFY(QGuiApplication::clipboard()->text() == first);
+        click("visibility");
+        QVERIFY(window->property("masking").toBool());
+        QVERIFY(!item("output")->property("text").toString().contains(first.front()));
+        QTest::keyClick(window, Qt::Key_H, Qt::ControlModifier);
+        QVERIFY(!window->property("masking").toBool());
+        click("refresh");
+        QVERIFY(secret() != first);
+        click("sizePlus");
+        QCOMPARE(secret().size(), 21);
+        click("group0");
+        QVERIFY(!secret().contains(QRegularExpression("[A-Z]")));
+        QCOMPARE(strength->property("text").toString(), "Excellent");
+        QVERIFY(combinations->property("text").toString().contains("2.93 × 10³⁸"));
+        first = secret();
+        click("quantityPlus");
+        QCOMPARE(passwords().size(), 2);
+        QVERIFY(combinations->property("text").toString().contains("2.93 × 10³⁸"));
+        QVERIFY(secret() == first);
+        click("copyRow1");
+        QVERIFY(QGuiApplication::clipboard()->text() == passwords().at(1));
+        click("copy");
+        QVERIFY(QGuiApplication::clipboard()->text() == passwords().join('\n'));
+        click("visibility");
+        QCOMPARE(item("password0")->property("text").toString(), QString(21, QChar(0x2022)));
+        click("visibility");
+
+        auto *slider = item("quantitySlider");
+        QVERIFY(slider);
+        auto drag = [&](int start, int end) {
+            QPoint left = slider->mapToScene(QPointF(start, slider->height()/2)).toPoint();
+            QPoint right = slider->mapToScene(QPointF(end, slider->height()/2)).toPoint();
+            QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, left);
+            QTest::mouseMove(window, (left+right)/2, 20);
+            QTest::mouseMove(window, right, 20);
+            QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, right);
+            QTest::qWait(50);
+        };
+        drag(20, slider->width()-2);
+        QCOMPARE(passwords().size(), 50);
+        QVERIFY(secret() == first);
+        capture("batch");
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QVERIFY(QGuiApplication::clipboard()->text() == passwords().join('\n'));
+        auto *list = item("passwordList");
+        QVERIFY(list);
+        QVERIFY(QMetaObject::invokeMethod(list, "positionViewAtEnd"));
+        QTest::qWait(70);
+        click("copyRow49");
+        QVERIFY(QGuiApplication::clipboard()->text() == passwords().last());
+        click("sizeMinus");
+        for (const auto &v : passwords()) {
+            QCOMPARE(v.size(), 20);
+            QVERIFY(!v.contains(QRegularExpression("[A-Z]")));
+        }
+        click("refresh");
+        QCOMPARE(passwords().size(), 50);
+        drag(slider->width()-10, 2);
+        QCOMPARE(passwords().size(), 1);
+        QVERIFY(combinations->property("text").toString().contains("4.28 × 10³⁶"));
+        first = secret();
+        click("settings");
+        capture("settings");
+        click("theme1");
+        click("regenerateKey");
+        QTest::keyClick(window, Qt::Key_G, Qt::ControlModifier);
+        click("back");
+        QVERIFY(window->property("dark").toBool());
+        QVERIFY(secret() == first);
+        QSignalSpy frame(window, &QQuickWindow::frameSwapped);
+        window->resize(414, 510);
+        window->requestUpdate();
+        QVERIFY(frame.wait(1500));
+        capture("narrow");
+        click("sizeInput");
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        for (char c : QByteArray("128")) QTest::keyClick(window, c);
+        QTest::keyClick(window, Qt::Key_Return);
+        QCOMPARE(secret().size(), 128);
+        QVERIFY(combinations->property("text").toString().contains("3.64 × 10²³⁴"));
+        capture("long");
+        first = secret();
+        QTest::keyClick(window, Qt::Key_G, Qt::ControlModifier);
+        QVERIFY(secret() != first);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QVERIFY(QGuiApplication::clipboard()->text() == secret());
+
+        const QStringList labels = {"Critical", "Poor", "Weak", "Fair", "Moderate",
+                                    "Adequate", "Good", "Strong", "Excellent", "Exceptional"};
+        const int digitLengths[] = {4, 7, 11, 15, 19, 22, 25, 29, 34, 39};
+        for (int i = 0; i < labels.size(); ++i) {
+            QVERIFY(window->setProperty("result", desktop.create(digitLengths[i], 4)));
+            QCOMPARE(strength->property("text").toString(), labels[i]);
+        }
+    }
+};
+
+QTEST_MAIN(Tests)
+#include "tests.moc"
