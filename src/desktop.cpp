@@ -60,7 +60,11 @@ bool Desktop::copy(const QString &value, int seconds) {
         return false;
     auto *mime = new QMimeData;
     mime->setText(value);
+#ifdef Q_OS_WIN
+    mime->setData("application/x-qt-windows-mime;value=\"ExcludeClipboardContentFromMonitorProcessing\"", "1");
+#else
     mime->setData("application/x-kde-passwordManagerHint", "secret");
+#endif
     auto *clipboard = QApplication::clipboard();
     timeout.stop();
     owned = mime;

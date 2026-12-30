@@ -1,0 +1,13 @@
+Vanguard is distributed under the MIT license (see LICENSE).
+
+The Windows installer includes dynamically linked, unmodified Qt 6.10.3 libraries,
+plugins and QML modules from The Qt Company and contributors under LGPL v3.
+You may replace the Qt DLLs with compatible builds and debug such modifications.
+See licenses/LGPL-3.0-only.txt and licenses/GPL-3.0-only.txt.
+Qt source and third-party notices:
+https://download.qt.io/archive/qt/6.10/6.10.3/submodules/
+https://doc.qt.io/qt-6.10/licenses-used-in-qt.html
+
+The MinGW-w64 runtime includes GCC 13.1.0 libraries from the Free Software
+Foundation under GPL v3 with the GCC Runtime Library Exception.
+See licenses/GCC-exception.txt and https://gcc.gnu.org/releases.html.

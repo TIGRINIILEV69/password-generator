@@ -4,8 +4,14 @@
 #include <cmath>
 #include <random>
 #include <stdexcept>
-#include <unistd.h>
 #include <vector>
+
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <bcrypt.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -18,7 +24,13 @@ public:
 
     result_type operator()() {
         if (!remaining) {
-            if (getentropy(buffer.data(), sizeof(buffer)) != 0)
+#ifdef Q_OS_WIN
+            const auto status = BCryptGenRandom(nullptr, reinterpret_cast<PUCHAR>(buffer.data()),
+                                                sizeof(buffer), BCRYPT_USE_SYSTEM_PREFERRED_RNG);
+#else
+            const auto status = getentropy(buffer.data(), sizeof(buffer));
+#endif
+            if (status != 0)
                 throw std::runtime_error("System randomness is unavailable. Try again.");
             remaining = buffer.size();
         }

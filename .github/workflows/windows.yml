@@ -1,0 +1,51 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'ui/**', 'assets/**', 'tests/**', '*.pro', '*.qrc', 'packaging/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
+        with:
+          version: '6.10.3'
+          arch: win64_mingw
+          tools: 'tools_mingw1310'
+          cache: true
+      - name: Build, test and package
+        shell: pwsh
+        run: ./packaging/windows.ps1
+      - name: Check the installer
+        shell: pwsh
+        run: |
+          $setup = Start-Process ./dist/Vanguard-Setup-x64.exe -ArgumentList /S -PassThru -Wait
+          if ($setup.ExitCode) { throw "Setup failed ($($setup.ExitCode))" }
+          $dir = "$env:LOCALAPPDATA\Programs\Vanguard"
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item Env:QT_PLUGIN_PATH, Env:QML2_IMPORT_PATH, Env:QML_IMPORT_PATH -ErrorAction SilentlyContinue
+          $app = Start-Process "$dir\app\vanguard.exe" -PassThru
+          try {
+            if (!$app.WaitForInputIdle(15000)) { throw "No application window" }
+            Start-Sleep 3
+            $app.Refresh()
+            if ($app.HasExited -or !$app.MainWindowHandle.ToInt64()) { throw "Vanguard failed to open" }
+          } finally {
+            if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+          }
+          Start-Process "$dir\Uninstall.exe" -ArgumentList /S -Wait
+          if (Test-Path "$dir\app\vanguard.exe") { throw "Uninstall failed" }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Vanguard-Windows-x64
+          path: dist/Vanguard-Setup-x64.exe
+          if-no-files-found: error

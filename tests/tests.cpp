@@ -79,7 +79,12 @@ private slots:
         auto *clipboard = QGuiApplication::clipboard();
         QVERIFY(desktop.copy("first", 1));
         QCOMPARE(clipboard->text(), "first");
+#ifdef Q_OS_WIN
+        QVERIFY(clipboard->mimeData()->hasFormat(
+            "application/x-qt-windows-mime;value=\"ExcludeClipboardContentFromMonitorProcessing\""));
+#else
         QCOMPARE(clipboard->mimeData()->data("application/x-kde-passwordManagerHint"), "secret");
+#endif
         QTRY_VERIFY_WITH_TIMEOUT(clipboard->text().isEmpty(), 2000);
         QVERIFY(desktop.copy("second", 1));
         clipboard->setText("second");
@@ -91,7 +96,7 @@ private slots:
         QCOMPARE(clipboard->text(), "other content");
     }
 
-    void interface() {
+    void userInterface() {
         QQmlApplicationEngine engine;
         engine.load(QUrl("qrc:/ui/Main.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
