@@ -15,7 +15,7 @@ ApplicationWindow {
     font.family: sans
     font.pixelSize: 14
     readonly property string sans: "Adwaita Sans"
-    readonly property string mono: "Hack"
+    readonly property string mono: Qt.fontFamilies().includes("Hack") ? "Hack" : "monospace"
     readonly property bool dark: prefs.theme === 1 || (prefs.theme === 2 && Qt.styleHints.colorScheme === Qt.Dark)
     readonly property color ink: dark ? "#f5eee2" : "#25221f"
     readonly property color muted: dark ? "#bcb5ac" : "#6e675e"

@@ -9,8 +9,8 @@ int main(int argc, char **argv) {
     QApplication app(argc, argv);
     app.setOrganizationName("Vanguard");
     app.setApplicationName("Vanguard");
-    app.setApplicationVersion("1.1.0");
-    app.setDesktopFileName("vanguard");
+    app.setApplicationVersion("1.2.0");
+    app.setDesktopFileName(qEnvironmentVariable("FLATPAK_ID", "vanguard"));
     app.setWindowIcon(QIcon(":/assets/icon.svg"));
     QQuickStyle::setStyle("Basic");
 

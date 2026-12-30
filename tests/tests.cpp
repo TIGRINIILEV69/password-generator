@@ -48,6 +48,20 @@ private slots:
         QCOMPARE(exact.bits, std::log2(exact.combinations));
     }
 
+    void combinations() {
+        for (int mask = 1; mask < 16; ++mask) {
+            double previous = 0;
+            for (int length = 4; length <= 128; ++length) {
+                const auto result = generate(length, mask);
+                QVERIFY(result.error.isEmpty());
+                QVERIFY(std::isfinite(result.combinations));
+                QVERIFY(result.combinations > previous);
+                QCOMPARE(result.bits, std::log2(result.combinations));
+                previous = result.combinations;
+            }
+        }
+    }
+
     void limits() {
         auto max = generate(128, 15, 50);
         QCOMPARE(max.values.size(), 50);
@@ -117,8 +131,29 @@ private slots:
         auto *strength = item("strengthLabel");
         auto *combinations = item("combinations");
         QVERIFY(strength && combinations);
-        QCOMPARE(strength->property("text").toString(), "Exceptional");
+        QCOMPARE(strength->property("text").toString(), "Maximum Strength");
         QVERIFY(combinations->property("text").toString().contains("2.59 × 10³⁹"));
+        auto checkSummary = [&] {
+            QSignalSpy rendered(window, &QQuickWindow::frameSwapped);
+            window->requestUpdate();
+            QVERIFY(rendered.wait(1500));
+            auto *summary = item("summary");
+            auto *bits = item("bits");
+            QVERIFY(summary && bits);
+            QQuickItem *card = summary->parentItem();
+            auto bounds = [card](QQuickItem *label) {
+                return label->mapRectToItem(card, label->boundingRect());
+            };
+            const auto title = bounds(strength);
+            const auto entropy = bounds(bits);
+            const auto count = bounds(combinations);
+            QVERIFY(title.width() > 0 && count.width() > 0);
+            QVERIFY(title.right() < entropy.left() && entropy.right() < count.left());
+            QVERIFY(count.right() <= card->width() - 15);
+            QVERIFY(qAbs(title.center().y() - count.center().y()) < 2);
+            QVERIFY(qAbs(entropy.center().y() - count.center().y()) < 2);
+        };
+        checkSummary();
         capture("main");
         auto first = secret();
         click("copy");
@@ -134,7 +169,7 @@ private slots:
         QCOMPARE(secret().size(), 21);
         click("group0");
         QVERIFY(!secret().contains(QRegularExpression("[A-Z]")));
-        QCOMPARE(strength->property("text").toString(), "Excellent");
+        QCOMPARE(strength->property("text").toString(), "Extremely Strong");
         QVERIFY(combinations->property("text").toString().contains("2.93 × 10³⁸"));
         first = secret();
         click("quantityPlus");
@@ -202,6 +237,7 @@ private slots:
         QTest::keyClick(window, Qt::Key_Return);
         QCOMPARE(secret().size(), 128);
         QVERIFY(combinations->property("text").toString().contains("3.64 × 10²³⁴"));
+        checkSummary();
         capture("long");
         first = secret();
         QTest::keyClick(window, Qt::Key_G, Qt::ControlModifier);
@@ -209,12 +245,23 @@ private slots:
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QVERIFY(QGuiApplication::clipboard()->text() == secret());
 
-        const QStringList labels = {"Critical", "Poor", "Weak", "Fair", "Moderate",
-                                    "Adequate", "Good", "Strong", "Excellent", "Exceptional"};
+        const QStringList labels = {"Extremely Weak", "Very Weak", "Weak", "Below Average",
+                                    "Average", "Above Average", "Strong", "Very Strong",
+                                    "Extremely Strong", "Maximum Strength"};
         const int digitLengths[] = {4, 7, 11, 15, 19, 22, 25, 29, 34, 39};
         for (int i = 0; i < labels.size(); ++i) {
             QVERIFY(window->setProperty("result", desktop.create(digitLengths[i], 4)));
             QCOMPARE(strength->property("text").toString(), labels[i]);
+            checkSummary();
+        }
+        for (int width : {414, 496, 680}) {
+            window->resize(width, 610);
+            for (int length : {20, 86, 128}) {
+                QVERIFY(window->setProperty("result", desktop.create(length, 15)));
+                checkSummary();
+                if (length == 86)
+                    QVERIFY(combinations->property("text").toString().contains("4.89 × 10¹⁶⁹"));
+            }
         }
     }
 };

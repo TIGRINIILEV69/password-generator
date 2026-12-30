@@ -4,7 +4,12 @@ set -eu
 cd "$(dirname "$0")"
 bin="$HOME/.local/bin"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
-install -Dm755 vanguard "$bin/vanguard"
+mkdir -p "$bin"
+# Replace an open executable without interrupting the current session.
+staged=$(mktemp "$bin/.vanguard.XXXXXX")
+trap 'rm -f "$staged"' EXIT
+install -m 755 vanguard "$staged"
+mv -f "$staged" "$bin/vanguard"
 install -Dm644 icon.svg "$data/icons/hicolor/scalable/apps/vanguard.svg"
 mkdir -p "$data/applications"
 # The desktop session may not include ~/.local/bin in PATH.

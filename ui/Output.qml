@@ -10,16 +10,16 @@ Rectangle {
     border.color: "#3b3631"
     radius: 16
     readonly property var levels: [
-        { bits: 0,   name: "Critical",    color: "#ff8878" },
-        { bits: 20,  name: "Poor",        color: "#ffa179" },
-        { bits: 36,  name: "Weak",        color: "#ffb76d" },
-        { bits: 48,  name: "Fair",        color: "#ffcd76" },
-        { bits: 60,  name: "Moderate",    color: "#f7de8d" },
-        { bits: 70,  name: "Adequate",    color: "#dce592" },
-        { bits: 80,  name: "Good",        color: "#b7e29e" },
-        { bits: 96,  name: "Strong",      color: "#8de1ae" },
-        { bits: 110, name: "Excellent",   color: "#8ddbb9" },
-        { bits: 128, name: "Exceptional", color: "#82ebcf" }
+        { bits: 0,   name: "Extremely Weak",    color: "#ff8878" },
+        { bits: 20,  name: "Very Weak",         color: "#ffa179" },
+        { bits: 36,  name: "Weak",              color: "#ffb76d" },
+        { bits: 48,  name: "Below Average",     color: "#ffcd76" },
+        { bits: 60,  name: "Average",           color: "#f7de8d" },
+        { bits: 70,  name: "Above Average",     color: "#dce592" },
+        { bits: 80,  name: "Strong",            color: "#b7e29e" },
+        { bits: 96,  name: "Very Strong",       color: "#8de1ae" },
+        { bits: 110, name: "Extremely Strong",  color: "#8ddbb9" },
+        { bits: 128, name: "Maximum Strength",  color: "#82ebcf" }
     ]
     readonly property int rating: {
         for (let i = levels.length - 1; i > 0; --i)
@@ -67,58 +67,46 @@ Rectangle {
         return result
     }
     Timer { id: feedbackTimer; interval: 1800; onTriggered: card.reset() }
-    Item {
+    Row {
         id: summary
+        objectName: "summary"
         x: 16
         y: 27 - height / 2
-        width: actions.x - x - 3
-        height: strength.height + (stacked ? combinations.height + 2 : 0)
-        readonly property bool stacked: strength.width + 16 + combinations.width > width
+        spacing: 6
+        transformOrigin: Item.Left
+        scale: Math.min(1, (card.width - 2 * x) / Math.max(1, implicitWidth))
         visible: !app.result.error
         Row {
-            id: strength
-            spacing: 5
-            Row {
-                spacing: 1
-                height: 15
-                anchors.verticalCenter: parent.verticalCenter
-                Repeater {
-                    model: card.levels.length
-                    Rectangle {
-                        required property int index
-                        width: 2
-                        height: 4 + Math.round(11 * index / (card.levels.length - 1))
-                        anchors.bottom: parent.bottom
-                        radius: 1
-                        color: index <= card.rating ? card.levels[card.rating].color : "#675e57"
-                    }
+            spacing: 1
+            height: 15
+            anchors.verticalCenter: parent.verticalCenter
+            Repeater {
+                model: card.levels.length
+                Rectangle {
+                    required property int index
+                    width: 2
+                    height: 4 + Math.round(11 * index / (card.levels.length - 1))
+                    anchors.bottom: parent.bottom
+                    radius: 1
+                    color: index <= card.rating ? card.levels[card.rating].color : "#675e57"
                 }
-            }
-            Label {
-                objectName: "strengthLabel"
-                text: card.levels[card.rating].name
-                color: card.levels[card.rating].color
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-            }
-            Label {
-                text: "·  " + app.result.bits + " bits"
-                color: "#ccc3bb"
-                font.pixelSize: 13
             }
         }
         Label {
-            x: strength.width + 6
-            visible: !summary.stacked
-            text: "·"
+            objectName: "strengthLabel"
+            text: card.levels[card.rating].name
+            color: card.levels[card.rating].color
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+        }
+        Label {
+            objectName: "bits"
+            text: "·  " + app.result.bits + " bits  ·"
             color: "#ccc3bb"
             font.pixelSize: 13
         }
         Label {
-            id: combinations
             objectName: "combinations"
-            x: summary.stacked ? 0 : strength.width + 16
-            y: summary.stacked ? strength.height + 2 : 0
             text: '<font color="#75e8ee">' + card.scientific(app.result.combinations) + '</font> combinations'
             textFormat: Text.StyledText
             color: "#ccc3bb"
@@ -128,29 +116,6 @@ Rectangle {
         ToolTip.visible: tip.hovered
         ToolTip.delay: 350
         ToolTip.text: "Possible passwords with the selected length and character groups"
-    }
-    Row {
-        id: actions
-        anchors.right: parent.right
-        anchors.rightMargin: 8
-        y: 9
-        spacing: 3
-        ActionButton {
-            objectName: "visibility"
-            glyph: app.masking ? "hidden" : "eye"
-            hint: (app.masking ? "Show " : "Hide ") + (card.multiple ? "passwords" : "password") + " (" + prefs.maskKey + ")"
-            onClicked: app.masking = !app.masking
-            ink: "#f5eee2"
-            hoverFill: "#46403b"
-        }
-        ActionButton {
-            objectName: "refresh"
-            glyph: "refresh"
-            hint: "Regenerate (" + prefs.regenerateKey + ")"
-            onClicked: app.refresh()
-            ink: "#f5eee2"
-            hoverFill: "#46403b"
-        }
     }
     Item {
         anchors.fill: parent
@@ -226,22 +191,48 @@ Rectangle {
             }
         }
     }
-    ActionButton {
-        objectName: "copy"
+    component OutputAction: ActionButton {
+        width: 47
+        height: 47
+        rounding: 10
+        ink: "#f5eee2"
+        fill: "#3b3631"
+        hoverFill: "#514942"
+    }
+    Row {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 16
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width - 32
-        height: 47
-        rounding: 10
-        typeSize: 16
-        glyph: card.feedback === "Copied" ? "check" : "copy"
-        text: card.feedback || (card.multiple ? "Copy all " + app.passwords.length + " passwords" : "Copy password")
-        hint: "Ctrl+C"
-        ink: "#231b17"
-        fill: card.feedback === "Copied" ? "#8de1ae" : app.accent
-        hoverFill: Qt.lighter(fill, 1.09)
-        enabled: app.passwords.length > 0
-        onClicked: card.copy()
+        spacing: 8
+        ActionButton {
+            objectName: "copy"
+            width: parent.width - visibilityButton.width - refreshButton.width - 2 * parent.spacing
+            height: 47
+            rounding: 10
+            typeSize: 16
+            glyph: card.feedback === "Copied" ? "check" : "copy"
+            text: card.feedback || (card.multiple ? "Copy all " + app.passwords.length + " passwords" : "Copy password")
+            hint: "Ctrl+C"
+            ink: "#231b17"
+            fill: card.feedback === "Copied" ? "#8de1ae" : app.accent
+            hoverFill: Qt.lighter(fill, 1.09)
+            enabled: app.passwords.length > 0
+            onClicked: card.copy()
+        }
+        OutputAction {
+            id: visibilityButton
+            objectName: "visibility"
+            glyph: app.masking ? "hidden" : "eye"
+            hint: (app.masking ? "Show " : "Hide ") + (card.multiple ? "passwords" : "password") + " (" + prefs.maskKey + ")"
+            onClicked: app.masking = !app.masking
+        }
+        OutputAction {
+            id: refreshButton
+            objectName: "refresh"
+            glyph: "refresh"
+            hint: "Regenerate (" + prefs.regenerateKey + ")"
+            onClicked: app.refresh()
+        }
     }
 }
