@@ -1,23 +1,33 @@
 <h1 align="center">Vanguard</h1>
-<p align="center">An offline password generator for Linux. No accounts or password history.</p>
+<p align="center">Generate passwords offline on Linux. No account or password history.</p>
+<p align="center">
+  <a href="https://github.com/TIGRINIILEV69/password-generator/releases/latest/download/Vanguard-x86_64.flatpak"><strong>Download Flatpak</strong></a> ·
+  <a href="https://github.com/TIGRINIILEV69/password-generator/releases/tag/v1.2.3">What's new in 1.2.3</a> ·
+  <a href="assets/screenshots/batch.png">Expanded list</a>
+</p>
 
-<p align="center"><img src="assets/preview.png" width="496" alt="Vanguard in light mode with a light password panel, blue numbers and orange symbols"></p>
+<p align="center">
+  <img src="assets/screenshots/light.png" width="47%" alt="Vanguard on Wayland in light mode with all four character groups selected">
+  <img src="assets/screenshots/dark.png" width="47%" alt="Vanguard on Wayland in dark mode showing strength, bits and combinations">
+</p>
 
-## Install on Linux
+## Install or update
 
-Download [Vanguard for x86-64](https://github.com/TIGRINIILEV69/password-generator/releases/latest/download/Vanguard-x86_64.flatpak) and open it in your software center. With [Flatpak](https://flatpak.org/setup/) installed, you can also run this from your downloads folder.
+On **Linux x86-64**, open the downloaded file in your software center or run this command in your downloads folder with [Flatpak](https://flatpak.org/setup/) installed.
 
 ```sh
 flatpak install --user ./Vanguard-x86_64.flatpak
 ```
 
-Open **Vanguard** from your app menu. Choose a length (4–128), character groups and quantity (1–50). Every password includes each selected group. Make the window taller to [see more passwords at once](https://github.com/TIGRINIILEV69/password-generator/blob/main/assets/batch.png).
+Open **Vanguard** from your app menu. Choose 4–128 characters and 1–50 passwords. Each password includes every selected character group.
 
-In **Settings**, choose Light, Dark or System. The password panel follows your theme. In light mode, numbers are blue and symbols are orange.
+## Using Vanguard
+
+- All controls fit at the [minimum size of 414 × 601](assets/screenshots/minimum.png). Make the window taller to see more passwords without changing them.
+- The meter shows one of ten strength levels, randomness in bits and the number of possible passwords.
+- In **Settings**, choose Light, Dark or System and set the clipboard timeout. The default is 30 seconds. Clipboard managers may keep a copy.
 
 **Ctrl+R** regenerates · **Ctrl+H** hides or reveals · **Ctrl+C** copies the batch
-
-The meter rates your settings from **Extremely Weak** to **Maximum Strength**. The count shows how many passwords fit those settings. Vanguard clears its clipboard entry after 30 seconds by default. Clipboard managers may keep a copy.
 
 ## Build from source
 
