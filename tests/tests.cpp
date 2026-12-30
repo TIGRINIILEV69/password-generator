@@ -153,7 +153,22 @@ private slots:
             QVERIFY(qAbs(title.center().y() - count.center().y()) < 2);
             QVERIFY(qAbs(entropy.center().y() - count.center().y()) < 2);
         };
+        auto checkPanel = [&](bool dark) {
+            auto *card = item("summary")->parentItem();
+            const auto background = card->property("color").value<QColor>();
+            QCOMPARE(background, dark ? QColor("#25221f") : window->property("surface").value<QColor>());
+            for (const auto *name : {"strengthLabel", "bits", "combinations", "output"}) {
+                auto *label = item(name);
+                QVERIFY(label);
+                QCOMPARE(label->property("color").value<QColor>().lightness() > 127, dark);
+            }
+            const auto text = item("output")->property("text").toString();
+            QVERIFY(text.contains(dark ? "#ffd18c" : "#175fa6"));
+            QVERIFY(text.contains(dark ? "#ff865b" : "#bb400c"));
+            QCOMPARE(item("refresh")->property("fill").value<QColor>().lightness() < 128, dark);
+        };
         checkSummary();
+        checkPanel(false);
         capture("main");
         auto first = secret();
         click("copy");
@@ -198,6 +213,7 @@ private slots:
         drag(20, slider->width()-2);
         QCOMPARE(passwords().size(), 50);
         QVERIFY(secret() == first);
+        QCOMPARE(item("password0")->property("color"), window->property("ink"));
         capture("batch");
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QVERIFY(QGuiApplication::clipboard()->text() == passwords().join('\n'));
@@ -225,6 +241,8 @@ private slots:
         QTest::keyClick(window, Qt::Key_G, Qt::ControlModifier);
         click("back");
         QVERIFY(window->property("dark").toBool());
+        checkPanel(true);
+        capture("dark");
         QVERIFY(secret() == first);
         QSignalSpy frame(window, &QQuickWindow::frameSwapped);
         window->resize(414, 510);
@@ -244,6 +262,26 @@ private slots:
         QVERIFY(secret() != first);
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QVERIFY(QGuiApplication::clipboard()->text() == secret());
+
+        first = secret();
+        click("settings");
+        click("theme0");
+        click("back");
+        checkPanel(false);
+        QVERIFY(secret() == first);
+
+        window->resize(496, 610);
+        click("group0");
+        click("sizeInput");
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        QTest::keyClick(window, Qt::Key_4);
+        QTest::keyClick(window, Qt::Key_Return);
+        QCOMPARE(secret().size(), 4);
+        QCOMPARE(strength->property("text").toString(), "Very Weak");
+        checkSummary();
+        checkPanel(false);
+        capture("short");
+        window->resize(414, 510);
 
         const QStringList labels = {"Extremely Weak", "Very Weak", "Weak", "Below Average",
                                     "Average", "Above Average", "Strong", "Very Strong",

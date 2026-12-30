@@ -1,7 +1,7 @@
 <h1 align="center">Vanguard</h1>
 <p align="center">An offline password generator for Linux. No accounts or password history.</p>
 
-<p align="center"><img src="assets/preview.png" width="496" alt="Vanguard showing the password strength, bits and combinations on one line"></p>
+<p align="center"><img src="assets/preview.png" width="496" alt="Vanguard in light mode with a light password panel, blue numbers and orange symbols"></p>
 
 ## Install on Linux
 
@@ -12,6 +12,8 @@ flatpak install --user ./Vanguard-x86_64.flatpak
 ```
 
 Open **Vanguard** from your app menu. Choose a length (4–128), character groups and quantity (1–50). Every password includes each selected group.
+
+In **Settings**, choose Light, Dark or System. The password panel follows your theme. In light mode, numbers are blue and symbols are orange.
 
 **Ctrl+R** regenerates · **Ctrl+H** hides or reveals · **Ctrl+C** copies the batch
 

@@ -6,20 +6,25 @@ Rectangle {
     id: card
     height: Math.max(226, Math.min(436, app.height - 380))
     readonly property bool multiple: app.passwords.length > 1
-    color: "#25221f"
-    border.color: "#3b3631"
+    color: app.dark ? "#25221f" : app.surface
+    border.color: app.dark ? "#3b3631" : app.line
+    readonly property color passwordInk: app.dark ? "#fff9ee" : app.ink
+    readonly property color detailInk: app.dark ? "#ccc3bb" : app.muted
+    readonly property color numberInk: app.dark ? "#ffd18c" : "#175fa6"
+    readonly property color symbolInk: app.dark ? "#ff865b" : "#bb400c"
+    readonly property color countInk: app.dark ? "#75e8ee" : "#006b77"
     radius: 16
     readonly property var levels: [
-        { bits: 0,   name: "Extremely Weak",    color: "#ff8878" },
-        { bits: 20,  name: "Very Weak",         color: "#ffa179" },
-        { bits: 36,  name: "Weak",              color: "#ffb76d" },
-        { bits: 48,  name: "Below Average",     color: "#ffcd76" },
-        { bits: 60,  name: "Average",           color: "#f7de8d" },
-        { bits: 70,  name: "Above Average",     color: "#dce592" },
-        { bits: 80,  name: "Strong",            color: "#b7e29e" },
-        { bits: 96,  name: "Very Strong",       color: "#8de1ae" },
-        { bits: 110, name: "Extremely Strong",  color: "#8ddbb9" },
-        { bits: 128, name: "Maximum Strength",  color: "#82ebcf" }
+        { bits: 0,   name: "Extremely Weak",    light: "#b52e32", dark: "#ff8878" },
+        { bits: 20,  name: "Very Weak",         light: "#b13b14", dark: "#ffa179" },
+        { bits: 36,  name: "Weak",              light: "#a14906", dark: "#ffb76d" },
+        { bits: 48,  name: "Below Average",     light: "#905600", dark: "#ffcd76" },
+        { bits: 60,  name: "Average",           light: "#796000", dark: "#f7de8d" },
+        { bits: 70,  name: "Above Average",     light: "#586906", dark: "#dce592" },
+        { bits: 80,  name: "Strong",            light: "#3c731e", dark: "#b7e29e" },
+        { bits: 96,  name: "Very Strong",       light: "#177441", dark: "#8de1ae" },
+        { bits: 110, name: "Extremely Strong",  light: "#087254", dark: "#8ddbb9" },
+        { bits: 128, name: "Maximum Strength",  light: "#006c5b", dark: "#82ebcf" }
     ]
     readonly property int rating: {
         for (let i = levels.length - 1; i > 0; --i)
@@ -27,6 +32,8 @@ Rectangle {
                 return i
         return 0
     }
+
+    readonly property color ratingInk: app.dark ? levels[rating].dark : levels[rating].light
 
     function scientific(count) {
         const [mantissa, exponent] = count.toExponential(2).split("e+")
@@ -59,9 +66,9 @@ Rectangle {
         for (const c of value) {
             let code = c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c
             if (prefs.colorCode && /[0-9]/.test(c))
-                code = '<font color="#ffd18c">' + code + '</font>'
+                code = '<font color="' + card.numberInk + '">' + code + '</font>'
             else if (prefs.colorCode && !/[a-zA-Z ]/.test(c))
-                code = '<font color="#ff865b">' + code + '</font>'
+                code = '<font color="' + card.symbolInk + '">' + code + '</font>'
             result += code
         }
         return result
@@ -88,28 +95,28 @@ Rectangle {
                     height: 4 + Math.round(11 * index / (card.levels.length - 1))
                     anchors.bottom: parent.bottom
                     radius: 1
-                    color: index <= card.rating ? card.levels[card.rating].color : "#675e57"
+                    color: index <= card.rating ? card.ratingInk : (app.dark ? "#675e57" : "#d8d0c6")
                 }
             }
         }
         Label {
             objectName: "strengthLabel"
             text: card.levels[card.rating].name
-            color: card.levels[card.rating].color
+            color: card.ratingInk
             font.pixelSize: 13
             font.weight: Font.DemiBold
         }
         Label {
             objectName: "bits"
             text: "·  " + app.result.bits + " bits  ·"
-            color: "#ccc3bb"
+            color: card.detailInk
             font.pixelSize: 13
         }
         Label {
             objectName: "combinations"
-            text: '<font color="#75e8ee">' + card.scientific(app.result.combinations) + '</font> combinations'
+            text: '<font color="' + card.countInk + '">' + card.scientific(app.result.combinations) + '</font> combinations'
             textFormat: Text.StyledText
-            color: "#ccc3bb"
+            color: card.detailInk
             font.pixelSize: 13
         }
         HoverHandler { id: tip }
@@ -131,7 +138,7 @@ Rectangle {
             textFormat: Text.StyledText
             wrapMode: Text.WrapAnywhere
             horizontalAlignment: Text.AlignHCenter
-            color: app.result.error ? "#ffae91" : "#fff9ee"
+            color: app.result.error ? (app.dark ? "#ffae91" : "#a93119") : card.passwordInk
             font.family: app.result.error ? app.sans : app.mono
             font.pixelSize: app.result.error ? 16 : prefs.length > 80 ? 16 :
                 prefs.length > 23 ? 19 : Math.min(26, Math.floor(width / 14))
@@ -159,7 +166,7 @@ Rectangle {
                     x: 4
                     anchors.verticalCenter: parent.verticalCenter
                     text: String(index + 1).padStart(2, "0")
-                    color: "#b0a599"
+                    color: app.dark ? "#b0a599" : app.muted
                     font.family: app.mono
                     font.pixelSize: 12
                 }
@@ -172,7 +179,7 @@ Rectangle {
                     text: card.styled(modelData)
                     textFormat: Text.StyledText
                     wrapMode: Text.WrapAnywhere
-                    color: "#fff9ee"
+                    color: card.passwordInk
                     font.family: app.mono
                     font.pixelSize: prefs.length > 32 ? 15 : 17
                 }
@@ -183,8 +190,9 @@ Rectangle {
                     height: 32
                     iconSize: 17
                     glyph: card.copiedRow === index ? "check" : "copy"
-                    ink: card.copiedRow === index ? "#8de1ae" : "#e0d9ce"
-                    hoverFill: "#46403b"
+                    ink: card.copiedRow === index ? (app.dark ? "#8de1ae" : "#177441")
+                                                  : (app.dark ? "#e0d9ce" : app.muted)
+                    hoverFill: app.dark ? "#46403b" : app.hover
                     hint: "Copy password " + (index + 1)
                     onClicked: card.copy(index)
                 }
@@ -195,9 +203,8 @@ Rectangle {
         width: 47
         height: 47
         rounding: 10
-        ink: "#f5eee2"
-        fill: "#3b3631"
-        hoverFill: "#514942"
+        fill: app.dark ? "#3b3631" : "#f2ede5"
+        hoverFill: app.dark ? "#514942" : "#e8dfd3"
     }
     Row {
         anchors.bottom: parent.bottom
