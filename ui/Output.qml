@@ -4,7 +4,7 @@ import Vanguard
 
 Rectangle {
     id: card
-    height: Math.max(226, Math.min(436, app.height - 380))
+    implicitHeight: 226
     readonly property bool multiple: app.passwords.length > 1
     color: app.dark ? "#25221f" : app.surface
     border.color: app.dark ? "#3b3631" : app.line
@@ -127,8 +127,8 @@ Rectangle {
     Item {
         anchors.fill: parent
         anchors.margins: 16
-        anchors.topMargin: 51
-        anchors.bottomMargin: 75
+        anchors.topMargin: 54
+        anchors.bottomMargin: 81
         Text {
             objectName: "output"
             visible: !card.multiple
@@ -161,7 +161,7 @@ Rectangle {
                 required property string modelData
                 required property int index
                 width: list.width - 10
-                height: Math.max(34, passwordText.implicitHeight + 12)
+                height: Math.max(32, passwordText.implicitHeight + 8)
                 Label {
                     x: 4
                     anchors.verticalCenter: parent.verticalCenter

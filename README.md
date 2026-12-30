@@ -11,7 +11,7 @@ Download [Vanguard for x86-64](https://github.com/TIGRINIILEV69/password-generat
 flatpak install --user ./Vanguard-x86_64.flatpak
 ```
 
-Open **Vanguard** from your app menu. Choose a length (4–128), character groups and quantity (1–50). Every password includes each selected group.
+Open **Vanguard** from your app menu. Choose a length (4–128), character groups and quantity (1–50). Every password includes each selected group. Make the window taller to [see more passwords at once](https://github.com/TIGRINIILEV69/password-generator/blob/main/assets/batch.png).
 
 In **Settings**, choose Light, Dark or System. The password panel follows your theme. In light mode, numbers are blue and symbols are orange.
 

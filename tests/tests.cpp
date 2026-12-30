@@ -249,10 +249,13 @@ private slots:
         window->requestUpdate();
         QVERIFY(frame.wait(1500));
         capture("narrow");
-        click("sizeInput");
-        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
-        for (char c : QByteArray("128")) QTest::keyClick(window, c);
-        QTest::keyClick(window, Qt::Key_Return);
+        auto setNumber = [&](const char *name, int value) {
+            click(name);
+            QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+            for (char c : QByteArray::number(value)) QTest::keyClick(window, c);
+            QTest::keyClick(window, Qt::Key_Return);
+        };
+        setNumber("sizeInput", 128);
         QCOMPARE(secret().size(), 128);
         QVERIFY(combinations->property("text").toString().contains("3.64 × 10²³⁴"));
         checkSummary();
@@ -272,15 +275,42 @@ private slots:
 
         window->resize(496, 610);
         click("group0");
-        click("sizeInput");
-        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
-        QTest::keyClick(window, Qt::Key_4);
-        QTest::keyClick(window, Qt::Key_Return);
+        setNumber("sizeInput", 4);
         QCOMPARE(secret().size(), 4);
         QCOMPARE(strength->property("text").toString(), "Very Weak");
         checkSummary();
         checkPanel(false);
         capture("short");
+
+        setNumber("sizeInput", 13);
+        setNumber("quantityInput", 14);
+        checkSummary();
+        const auto batch = passwords();
+        QCOMPARE(batch.size(), 14);
+        auto *options = item("options");
+        QVERIFY(options && list->isVisible());
+        const auto optionsHeight = options->height();
+        const auto listHeight = list->height();
+        const auto initialHeight = window->height();
+        QVERIFY(QMetaObject::invokeMethod(list, "positionViewAtEnd"));
+        QTRY_VERIFY(list->property("contentY").toReal() > 0);
+        QTest::mouseMove(window, QPoint(10, 10));
+        for (int height : {956, 1200, 816, 610}) {
+            window->resize(496, height);
+            checkSummary();
+            QCOMPARE(list->height(), listHeight + height - initialHeight);
+            QCOMPARE(options->height(), optionsHeight);
+            QCOMPARE(options->mapToScene(QPointF(0, optionsHeight)).y(), height - 16);
+            QVERIFY(passwords() == batch);
+            if (height == 956) {
+                QTRY_VERIFY(list->property("contentHeight").toReal() <= list->height());
+                QTRY_VERIFY(list->property("atYBeginning").toBool());
+                capture("tall");
+                click("copyRow13");
+                QVERIFY(QGuiApplication::clipboard()->text() == batch.last());
+            }
+        }
+        setNumber("quantityInput", 1);
         window->resize(414, 510);
 
         const QStringList labels = {"Extremely Weak", "Very Weak", "Weak", "Below Average",

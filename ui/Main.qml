@@ -185,10 +185,11 @@ ApplicationWindow {
     Flickable {
         id: scroll
         readonly property real margin: Math.max(18, (width - 584) / 2, width < 460 ? 18 : 24)
+        readonly property int bottomPadding: 16
         anchors.fill: parent
         anchors.topMargin: 74
         clip: true
-        contentHeight: pages.height + 16
+        contentHeight: pages.height + bottomPadding
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
         Column {
@@ -200,8 +201,12 @@ ApplicationWindow {
                 id: output
                 visible: !app.settingsOpen
                 width: parent.width
+                height: Math.max(implicitHeight, scroll.height - options.implicitHeight
+                                 - pages.spacing - scroll.bottomPadding)
             }
             Controls {
+                id: options
+                objectName: "options"
                 visible: !app.settingsOpen
                 width: parent.width
             }
