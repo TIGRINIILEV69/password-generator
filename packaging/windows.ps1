@@ -32,6 +32,15 @@ windeployqt --release --compiler-runtime --no-translations --qmldir "$root\ui" "
 if ($LASTEXITCODE) { throw 'Qt deployment failed' }
 Copy-Item LICENSE, packaging\THIRD-PARTY.txt $stage
 Copy-Item -Recurse packaging\licenses $stage
+
+# Only uninstall files from our package. Leave user-added files intact.
+$cleanup = foreach ($item in (Get-ChildItem $stage -Recurse | Sort-Object FullName -Descending)) {
+    $relative = $item.FullName.Substring($stage.Length + 1).Replace('$', '$$')
+    $command = if ($item.PSIsContainer) { 'RMDir' } else { 'Delete' }
+    '{0} "$INSTDIR\app\{1}"' -f $command, $relative
+}
+$cleanup | Set-Content "$root\build\windows\uninstall.nsh" -Encoding UTF8
+
 $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
 if (!(Test-Path $nsis)) { $nsis = 'makensis.exe' }
 & $nsis /V2 packaging\windows.nsi

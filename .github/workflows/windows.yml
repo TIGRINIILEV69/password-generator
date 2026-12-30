@@ -42,8 +42,10 @@ jobs:
           } finally {
             if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
           }
+          Set-Content "$dir\app\user-file.txt" 'Keep this file'
           Start-Process "$dir\Uninstall.exe" -ArgumentList /S -Wait
           if (Test-Path "$dir\app\vanguard.exe") { throw "Uninstall failed" }
+          if (!(Test-Path "$dir\app\user-file.txt")) { throw "Uninstaller deleted a user file" }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: Vanguard-Windows-x64
