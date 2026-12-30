@@ -8,7 +8,7 @@ ApplicationWindow {
     width: 496
     height: 610
     minimumWidth: 414
-    minimumHeight: 470
+    minimumHeight: 601
     visible: true
     title: "Vanguard"
     color: dark ? "#1b1918" : "#faf7f1"

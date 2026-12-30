@@ -98,6 +98,7 @@ private slots:
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
         QVERIFY(window);
         QVERIFY(QTest::qWaitForWindowExposed(window));
+        QCOMPARE(window->minimumSize(), QSize(414, 601));
         auto passwords = [&] {
             return window->property("passwords").value<QJSValue>().toVariant().toStringList();
         };
@@ -245,7 +246,7 @@ private slots:
         capture("dark");
         QVERIFY(secret() == first);
         QSignalSpy frame(window, &QQuickWindow::frameSwapped);
-        window->resize(414, 510);
+        window->resize(window->minimumSize());
         window->requestUpdate();
         QVERIFY(frame.wait(1500));
         capture("narrow");
@@ -273,8 +274,19 @@ private slots:
         checkPanel(false);
         QVERIFY(secret() == first);
 
-        window->resize(496, 610);
         click("group0");
+        setNumber("sizeInput", 22);
+        checkSummary();
+        QCOMPARE(window->size(), window->minimumSize());
+        for (const char *name : {"output", "copy", "sizeInput", "quantityInput",
+                                 "group0", "group1", "group2", "group3"}) {
+            auto *control = item(name);
+            QVERIFY2(control, name);
+            QVERIFY2(window->contentItem()->boundingRect().contains(
+                         control->mapRectToScene(control->boundingRect())), name);
+        }
+        capture("minimum");
+        window->resize(496, 610);
         setNumber("sizeInput", 4);
         QCOMPARE(secret().size(), 4);
         QCOMPARE(strength->property("text").toString(), "Very Weak");
@@ -311,7 +323,7 @@ private slots:
             }
         }
         setNumber("quantityInput", 1);
-        window->resize(414, 510);
+        window->resize(window->minimumSize());
 
         const QStringList labels = {"Extremely Weak", "Very Weak", "Weak", "Below Average",
                                     "Average", "Above Average", "Strong", "Very Strong",
