@@ -19,6 +19,7 @@ package: all
 	mkdir -p dist/Vanguard/assets/screenshots
 	install -m 755 build/vanguard install.sh dist/Vanguard/
 	install -m 644 README.md LICENSE assets/icon.svg assets/vanguard.desktop dist/Vanguard/
+	install -Dm644 packaging/THIRD-PARTY.txt dist/Vanguard/packaging/THIRD-PARTY.txt
 	install -m 644 assets/screenshots/*.png dist/Vanguard/assets/screenshots/
 	tar -czf dist/Vanguard-linux-$(shell uname -m).tar.gz -C dist Vanguard
 

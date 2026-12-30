@@ -1,9 +1,9 @@
 <h1 align="center">Vanguard</h1>
-<p align="center">Generate passwords offline on Linux. No account or password history.</p>
+<p align="center">Generate passwords offline on Windows and Linux. No account or password history.</p>
 <p align="center">
-  <a href="https://github.com/TIGRINIILEV69/password-generator/releases/latest/download/Vanguard-x86_64.flatpak"><strong>Download Flatpak</strong></a> ·
-  <a href="https://github.com/TIGRINIILEV69/password-generator/releases/tag/v1.2.3">What's new in 1.2.3</a> ·
-  <a href="assets/screenshots/batch.png">Expanded list</a>
+  <a href="https://github.com/TIGRINIILEV69/password-generator/releases/latest/download/Vanguard-Setup-x64.exe"><strong>Windows installer</strong></a> ·
+  <a href="https://github.com/TIGRINIILEV69/password-generator/releases/latest/download/Vanguard-x86_64.flatpak"><strong>Linux Flatpak</strong></a> ·
+  <a href="https://github.com/TIGRINIILEV69/password-generator/releases/latest">Release notes</a>
 </p>
 
 <p align="center">
@@ -13,24 +13,27 @@
 
 ## Install or update
 
-On **Linux x86-64**, open the downloaded file in your software center or run this command in your downloads folder with [Flatpak](https://flatpak.org/setup/) installed.
+**Windows (x64)** — Run `Vanguard-Setup-x64.exe` on [Windows 10 version 1809 or later, or Windows 11](https://doc.qt.io/qt-6.10/windows.html). This unsigned installer includes Qt and adds Start menu and desktop shortcuts for your account.
+
+**Linux (x86-64)** — Open the Flatpak in your software center or run this command in your downloads folder with [Flatpak](https://flatpak.org/setup/) installed.
 
 ```sh
 flatpak install --user ./Vanguard-x86_64.flatpak
 ```
 
-Open **Vanguard** from your app menu. Choose 4–128 characters and 1–50 passwords. Each password includes every selected character group.
+## Generate passwords
 
-## Using Vanguard
+Choose 4–128 characters and up to 50 passwords. Each password includes every selected character group. The strength meter shows the bits of randomness and the number of possible passwords.
 
-- All controls fit at the [minimum size of 414 × 601](assets/screenshots/minimum.png). Make the window taller to see more passwords without changing them.
-- The meter shows one of ten strength levels, randomness in bits and the number of possible passwords.
-- In **Settings**, choose Light, Dark or System and set the clipboard timeout. The default is 30 seconds. Clipboard managers may keep a copy.
+All controls fit at the [minimum window size](assets/screenshots/minimum.png). Make the window taller to [see more passwords](assets/screenshots/batch.png) without regenerating them.
 
-**Ctrl+R** regenerates · **Ctrl+H** hides or reveals · **Ctrl+C** copies the batch
+**Ctrl+R** regenerates · **Ctrl+H** hides or reveals · **Ctrl+C** copies all
+
+In **Settings**, choose Light, Dark or System and set the clipboard timeout. The default is 30 seconds. Clipboard managers may keep a copy.
 
 ## Build from source
 
-With GNU Make, a C++17 compiler and Qt 6.6+ (qmake6, Quick Controls, Shapes, Widgets and SVG), run `make run`. Use `make test` to check the app or `make install` to install it for your user.
+- **Linux** — Install GNU Make, a C++17 compiler and Qt 6.6+ with qmake6, Quick Controls, Shapes, Widgets and SVG. Run `make run`, `make test` or `make install`.
+- **Windows** — Install Qt 6.10.3 for MinGW x64, MinGW 13.1 and NSIS 3. With Qt and MinGW on PATH, run `.\packaging\windows.ps1` in PowerShell to build, test and package the installer in `dist`.
 
-[MIT license](LICENSE)
+[MIT license](LICENSE) · [Windows dependencies](packaging/THIRD-PARTY.txt)
